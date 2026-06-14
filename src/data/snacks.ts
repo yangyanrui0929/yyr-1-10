@@ -10,6 +10,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 8,
     quality: 4,
     emoji: '🍵',
+    aroma: { 清雅: 3 },
   },
   {
     id: 'biluochun',
@@ -20,6 +21,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 10,
     quality: 4,
     emoji: '🍃',
+    aroma: { 清雅: 2, 幽冷: 1 },
   },
   {
     id: 'tieguanyin',
@@ -30,6 +32,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 6,
     quality: 3,
     emoji: '🌿',
+    aroma: { 清雅: 2, 辛烈: 1 },
   },
   {
     id: 'jasmine',
@@ -40,6 +43,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 4,
     quality: 2,
     emoji: '🌸',
+    aroma: { 清雅: 1, 甜暖: 2 },
   },
   {
     id: 'guazi',
@@ -50,6 +54,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 1,
     quality: 2,
     emoji: '🌻',
+    aroma: { 辛烈: 2 },
   },
   {
     id: 'huasheng',
@@ -60,6 +65,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 2,
     quality: 2,
     emoji: '🥜',
+    aroma: { 辛烈: 1, 甜暖: 1 },
   },
   {
     id: 'mungbean',
@@ -70,6 +76,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 3,
     quality: 3,
     emoji: '🍰',
+    aroma: { 清雅: 1, 甜暖: 1, 幽冷: 1 },
   },
   {
     id: 'osmanthus',
@@ -80,6 +87,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 4,
     quality: 3,
     emoji: '🍮',
+    aroma: { 甜暖: 2, 清雅: 1 },
   },
   {
     id: 'mooncake',
@@ -90,6 +98,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 6,
     quality: 4,
     emoji: '🥮',
+    aroma: { 甜暖: 3 },
   },
   {
     id: 'xiaolongbao',
@@ -100,6 +109,7 @@ export const SNACK_TEMPLATES: Omit<Snack, 'stock'>[] = [
     cost: 5,
     quality: 3,
     emoji: '🥟',
+    aroma: { 辛烈: 1, 甜暖: 2 },
   },
 ]
 

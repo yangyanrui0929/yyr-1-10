@@ -4,10 +4,11 @@ import StatusPanel from '@/components/StatusPanel'
 import StoryPicker from '@/components/StoryPicker'
 import Performance from '@/components/Performance'
 import Settlement from '@/components/Settlement'
+import AromaBlender from '@/components/AromaBlender'
 import { useGameStore } from '@/store/useGameStore'
 
 export default function NightPhase() {
-  const { phase } = useGameStore()
+  const { phase, currentStory } = useGameStore()
 
   if (phase !== 'night') {
     return (
@@ -37,6 +38,7 @@ export default function NightPhase() {
         </div>
 
         <div className="grid grid-cols-1 gap-6">
+          <AromaBlender />
           <StoryPicker />
           <Performance />
         </div>

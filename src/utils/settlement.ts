@@ -7,6 +7,7 @@ import type {
   StoryRecord,
   SettlementResult,
   Snack,
+  AromaState,
 } from '@/types'
 import { calcAvgTasteMatch } from './tasteMatch'
 import { calcAvgSeatView } from './seatView'
@@ -14,6 +15,7 @@ import { calcStoryHeat } from './storyHeat'
 import { calcSerialExpect } from './serialExpect'
 import { calcBadReview, calcBadReviewGold } from './badReview'
 import { SEAT_PRICE_MULTIPLIER } from '@/data/seats'
+import { getTotalAromaBonus } from './aroma'
 
 export function calcSettlement(
   day: number,
@@ -26,7 +28,8 @@ export function calcSettlement(
   lastStoryDay: Record<string, number>,
   storyScores: Record<string, number[]>,
   reputation: number,
-  snacks: Snack[]
+  snacks: Snack[],
+  aroma: AromaState
 ): SettlementResult {
   const audience = customers.filter((c) => c.seatId !== null)
   const audienceCount = audience.length
@@ -49,16 +52,21 @@ export function calcSettlement(
   const storyHeatBonus = Math.round(baseEarnings * (heat.value / 100) * 0.7)
   const serialExpectBonus = Math.round(baseEarnings * (expect.value / 100) * 0.4)
 
+  const totalAromaBonus = getTotalAromaBonus(aroma.moodBonus)
+  const aromaMoodBonus = Math.round(baseEarnings * (totalAromaBonus / 100) * 0.6)
+
   let tips = 0
   for (const c of audience) {
     const satFactor = c.satisfaction / 100
     const genFactor = c.generosity / 5
-    tips += Math.round(c.wealth * satFactor * genFactor * 0.15)
+    const aromaFactor = 1 + (totalAromaBonus / 200)
+    tips += Math.round(c.wealth * satFactor * genFactor * 0.15 * aromaFactor)
   }
 
   const badReviewPenalty = calcBadReviewGold(customers)
 
   let snackRevenue = 0
+  let aromaCost = 0
   const consumedSnacks: Record<string, number> = {}
   for (const c of audience) {
     if (c.satisfaction > 50 && Math.random() < 0.6) {
@@ -75,15 +83,22 @@ export function calcSettlement(
     if (s) s.stock = Math.max(0, s.stock - n)
   }
 
+  for (const [snackId, qty] of Object.entries(aroma.blendedSnacks)) {
+    const s = snacks.find((x) => x.id === snackId)
+    if (s) aromaCost += s.cost * qty
+  }
+
   const totalEarnings =
     baseEarnings +
     tasteMatchBonus +
     seatViewBonus +
     storyHeatBonus +
     serialExpectBonus +
+    aromaMoodBonus +
     tips +
     snackRevenue -
-    badReviewPenalty
+    badReviewPenalty -
+    aromaCost
 
   const avgSatisfaction =
     audience.length > 0
@@ -93,7 +108,9 @@ export function calcSettlement(
   const satisfactionDelta = Math.round((avgSatisfaction - 50) * 0.15)
   const heatDelta = Math.round((heat.value - 50) * 0.1)
   const badReviewDelta = -badReview.value
-  const reputationDelta = satisfactionDelta + heatDelta + badReviewDelta
+  const aromaDelta = Math.round(totalAromaBonus * 0.08)
+  const patienceDelta = -Math.round(aroma.patiencePenalty * 0.1)
+  const reputationDelta = satisfactionDelta + heatDelta + badReviewDelta + aromaDelta + patienceDelta
 
   return {
     day,
@@ -103,9 +120,11 @@ export function calcSettlement(
     seatViewBonus,
     storyHeatBonus,
     serialExpectBonus,
+    aromaMoodBonus,
     badReviewPenalty,
     tips,
     snackRevenue,
+    aromaCost,
     totalEarnings,
     reputationDelta,
     avgSatisfaction,

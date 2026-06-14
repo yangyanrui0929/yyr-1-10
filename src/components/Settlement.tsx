@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Coins, Trophy, ArrowUp, ArrowDown, Sparkles } from 'lucide-react'
+import { Coins, Trophy, ArrowUp, ArrowDown, Sparkles, Wind } from 'lucide-react'
 import { useGameStore } from '@/store/useGameStore'
+import { getAromaEmoji, getAromaDescription, getConcentrationLevel } from '@/utils/aroma'
 
 interface RowProps {
   label: string
@@ -31,7 +32,7 @@ function Row({ label, value, positive, showIcon, highlight }: RowProps) {
 }
 
 export default function Settlement() {
-  const { lastSettlement, isSettlement, nextDay } = useGameStore()
+  const { lastSettlement, isSettlement, nextDay, aroma } = useGameStore()
   const [showCoins, setShowCoins] = useState(true)
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export default function Settlement() {
 
   const r = lastSettlement
   const repColor = r.reputationDelta >= 0 ? 'text-tea' : 'text-cinnabar'
+  const concLevel = getConcentrationLevel(aroma.totalConcentration)
 
   return (
     <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4 overflow-auto py-8">
@@ -85,14 +87,56 @@ export default function Settlement() {
           </div>
         </div>
 
+        {aroma.totalConcentration > 0 && (
+          <div className="card-ancient mb-5 p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Wind className="w-5 h-5 text-sandal" />
+              <span className="font-brush text-lg text-sandal">今夜茶香</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="text-center">
+                <div className="stat-label">香气浓度</div>
+                <div className={`stat-value ${concLevel.color}`}>{concLevel.level}</div>
+              </div>
+              <div className="text-center">
+                <div className="stat-label">主导香气</div>
+                <div className="stat-value text-sandal">
+                  {aroma.dominantAroma && (
+                    <>
+                      {getAromaEmoji(aroma.dominantAroma)} {aroma.dominantAroma}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+            {aroma.dominantAroma && (
+              <div className="mt-3 text-center text-sm text-ink-light">
+                {getAromaDescription(aroma.dominantAroma)}
+              </div>
+            )}
+            {aroma.rainDiffusion > 1 && (
+              <div className="mt-2 text-center text-xs text-gold">
+                🌧️ 雨夜扩散效果：香气浓度提升 50%
+              </div>
+            )}
+            {aroma.patiencePenalty > 0 && (
+              <div className="mt-2 text-center text-xs text-cinnabar">
+                ⚠️ 香气过浓，耐心损失 -{aroma.patiencePenalty.toFixed(1)}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="space-y-2 mb-5">
           <Row label="基础门票收入" value={r.baseEarnings} positive showIcon />
           <Row label="口味匹配加成" value={r.tasteMatchBonus} positive />
           <Row label="座位视野加成" value={r.seatViewBonus} positive />
           <Row label="故事热度加成" value={r.storyHeatBonus} positive />
           <Row label="连载期待加成" value={r.serialExpectBonus} positive />
+          <Row label="香气情绪加成" value={r.aromaMoodBonus} positive />
           <Row label="打赏收入" value={r.tips} positive />
           <Row label="茶点售卖利润" value={r.snackRevenue} positive />
+          {r.aromaCost > 0 && <Row label="香气调配成本" value={r.aromaCost} />}
           {r.badReviewPenalty > 0 && <Row label="差评索赔" value={r.badReviewPenalty} />}
         </div>
 

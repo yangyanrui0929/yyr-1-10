@@ -4,6 +4,15 @@ export type Weather = '晴' | '云' | '雨' | '雪'
 
 export type SnackCategory = '茶' | '小吃' | '点心'
 
+export type AromaType = '清雅' | '甜暖' | '辛烈' | '幽冷'
+
+export interface AromaProfile {
+  清雅: number
+  甜暖: number
+  辛烈: number
+  幽冷: number
+}
+
 export interface Snack {
   id: string
   name: string
@@ -14,6 +23,17 @@ export interface Snack {
   cost: number
   quality: number
   emoji: string
+  aroma: Partial<AromaProfile>
+}
+
+export interface AromaState {
+  blendedSnacks: Record<string, number>
+  currentAroma: AromaProfile
+  totalConcentration: number
+  dominantAroma: AromaType | null
+  moodBonus: Record<string, number>
+  patiencePenalty: number
+  rainDiffusion: number
 }
 
 export type SeatTier = '普通' | '雅座' | '贵宾'
@@ -148,6 +168,7 @@ export interface GameState {
   storyScores: Record<string, number[]>
   isSettlement: boolean
   lastSettlement: SettlementResult | null
+  aroma: AromaState
 }
 
 export interface SettlementResult {
@@ -158,9 +179,11 @@ export interface SettlementResult {
   seatViewBonus: number
   storyHeatBonus: number
   serialExpectBonus: number
+  aromaMoodBonus: number
   badReviewPenalty: number
   tips: number
   snackRevenue: number
+  aromaCost: number
   totalEarnings: number
   reputationDelta: number
   avgSatisfaction: number

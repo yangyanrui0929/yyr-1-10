@@ -1,6 +1,7 @@
-import { Sun, Moon, Coins, Trophy, Calendar, Cloud, CloudRain, CloudSnow } from 'lucide-react'
+import { Sun, Moon, Coins, Trophy, Calendar, Cloud, CloudRain, CloudSnow, Wind } from 'lucide-react'
 import { useGameStore } from '@/store/useGameStore'
 import type { Weather } from '@/types'
+import { getAromaEmoji, getConcentrationLevel } from '@/utils/aroma'
 
 function WeatherIcon({ w }: { w: Weather }) {
   if (w === '晴') return <Sun className="w-5 h-5 text-gold" />
@@ -11,7 +12,8 @@ function WeatherIcon({ w }: { w: Weather }) {
 }
 
 export default function StatusPanel() {
-  const { day, phase, gold, reputation, weather } = useGameStore()
+  const { day, phase, gold, reputation, weather, aroma } = useGameStore()
+  const concLevel = getConcentrationLevel(aroma.totalConcentration)
 
   return (
     <div className="scroll-panel mb-6 py-4">
@@ -49,6 +51,21 @@ export default function StatusPanel() {
               <div className="stat-value text-lg">{weather}</div>
             </div>
           </div>
+
+          {phase === 'night' && aroma.totalConcentration > 0 && (
+            <div className="flex items-center gap-2">
+              <Wind className="w-5 h-5 text-sandal" />
+              <div>
+                <div className="stat-label">茶香</div>
+                <div className="stat-value text-lg flex items-center gap-1">
+                  {aroma.dominantAroma && (
+                    <span>{getAromaEmoji(aroma.dominantAroma)}</span>
+                  )}
+                  <span className={concLevel.color}>{concLevel.level}</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-6">

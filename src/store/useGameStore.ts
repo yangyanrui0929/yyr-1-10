@@ -22,6 +22,7 @@ import { initRenovations, getUpgradeCost } from '@/data/renovations'
 import { INTERRUPTIONS } from '@/data/interruptions'
 import { generateRandomCustomers } from '@/data/customers'
 import { calcSettlement } from '@/utils/settlement'
+import { createEmptyAromaState, calculateAroma } from '@/utils/aroma'
 
 const WEATHERS: Weather[] = ['晴', '晴', '晴', '云', '云', '雨', '雪']
 
@@ -67,6 +68,7 @@ const initialState: GameState = {
   storyScores: {},
   isSettlement: false,
   lastSettlement: null,
+  aroma: createEmptyAromaState(),
 }
 
 interface GameActions {
@@ -82,6 +84,9 @@ interface GameActions {
   nextDay: () => void
   resetGame: () => void
   addLedgerRecord: (type: LedgerRecord['type'], category: string, amount: number, note: string) => void
+  blendSnackForAroma: (snackId: string, qty: number) => void
+  clearAromaBlend: () => void
+  applyAroma: () => void
 }
 
 export const useGameStore = create<GameState & GameActions>()(
@@ -180,6 +185,7 @@ export const useGameStore = create<GameState & GameActions>()(
           storyProgress: 0,
           performanceActive: false,
           currentInterruption: null,
+          aroma: createEmptyAromaState(),
         })
       },
 
@@ -188,7 +194,23 @@ export const useGameStore = create<GameState & GameActions>()(
         const story = state.availableStories.find((s) => s.id === storyId)
         const branch = story?.branches.find((b) => b.id === branchId)
         if (!story || !branch) return
-        set({ currentStory: story, currentBranch: branch, storyProgress: 0 })
+
+        const newAroma = calculateAroma(
+          state.aroma.blendedSnacks,
+          state.snacks,
+          state.weather,
+          story
+        )
+
+        set({
+          currentStory: story,
+          currentBranch: branch,
+          storyProgress: 0,
+          aroma: {
+            ...state.aroma,
+            ...newAroma,
+          },
+        })
       },
 
       startPerformance: () => {
@@ -215,12 +237,17 @@ export const useGameStore = create<GameState & GameActions>()(
           }
         }
 
+        const patiencePenalty = state.aroma.patiencePenalty
+
         const customers = state.customers.map((c) => {
           if (c.seatId === null) return c
           let delta = Math.random() < 0.7 ? 1 : -1
           if (state.currentStory && state.currentBranch) {
             const match = state.currentBranch.tags.some((t) => c.preferenceTags.includes(t))
             if (match) delta += 1
+          }
+          if (patiencePenalty > 0) {
+            delta -= Math.random() < 0.5 ? 1 : 0
           }
           return { ...c, satisfaction: Math.max(0, Math.min(100, c.satisfaction + delta)) }
         })
@@ -290,7 +317,8 @@ export const useGameStore = create<GameState & GameActions>()(
           state.lastStoryDay,
           state.storyScores,
           state.reputation,
-          state.snacks
+          state.snacks,
+          state.aroma
         )
 
         const storyRecord: StoryRecord = {
@@ -385,6 +413,81 @@ export const useGameStore = create<GameState & GameActions>()(
           ],
         }))
       },
+
+      blendSnackForAroma: (snackId: string, qty: number) => {
+        const state = get()
+        const snack = state.snacks.find((s) => s.id === snackId)
+        if (!snack) return
+
+        const currentBlended = state.aroma.blendedSnacks[snackId] || 0
+        const availableStock = snack.stock
+        const maxCanBlend = Math.min(availableStock, 20)
+        const newQty = Math.max(0, Math.min(maxCanBlend, qty))
+
+        const newBlendedSnacks = {
+          ...state.aroma.blendedSnacks,
+        }
+        if (newQty > 0) {
+          newBlendedSnacks[snackId] = newQty
+        } else {
+          delete newBlendedSnacks[snackId]
+        }
+
+        const newAroma = calculateAroma(
+          newBlendedSnacks,
+          state.snacks,
+          state.weather,
+          state.currentStory
+        )
+
+        set((s) => ({
+          aroma: {
+            ...s.aroma,
+            ...newAroma,
+          },
+        }))
+      },
+
+      clearAromaBlend: () => {
+        set((s) => ({
+          aroma: createEmptyAromaState(),
+        }))
+      },
+
+      applyAroma: () => {
+        const state = get()
+        const { blendedSnacks } = state.aroma
+        if (Object.keys(blendedSnacks).length === 0) return
+
+        let totalCost = 0
+        const newSnacks = state.snacks.map((s) => {
+          const used = blendedSnacks[s.id] || 0
+          if (used > 0) {
+            totalCost += s.cost * used
+            return { ...s, stock: Math.max(0, s.stock - used) }
+          }
+          return s
+        })
+
+        const newAroma = calculateAroma(
+          blendedSnacks,
+          newSnacks,
+          state.weather,
+          state.currentStory
+        )
+
+        set((s) => ({
+          snacks: newSnacks,
+          aroma: {
+            ...s.aroma,
+            ...newAroma,
+          },
+        }))
+
+        if (totalCost > 0) {
+          get().addLedgerRecord('支出', '香气调配', totalCost, '调配当晚茶香气')
+        }
+      },
     }),
     {
       name: 'teahouse-storyteller-save',
@@ -400,6 +503,7 @@ export const useGameStore = create<GameState & GameActions>()(
         reputationHistory: s.reputationHistory,
         lastStoryDay: s.lastStoryDay,
         storyScores: s.storyScores,
+        aroma: s.aroma,
       }),
     }
   )
