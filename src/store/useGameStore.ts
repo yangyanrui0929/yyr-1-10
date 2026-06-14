@@ -199,7 +199,8 @@ export const useGameStore = create<GameState & GameActions>()(
           state.aroma.blendedSnacks,
           state.snacks,
           state.weather,
-          story
+          story,
+          branch
         )
 
         set({
@@ -437,7 +438,8 @@ export const useGameStore = create<GameState & GameActions>()(
           newBlendedSnacks,
           state.snacks,
           state.weather,
-          state.currentStory
+          state.currentStory,
+          state.currentBranch
         )
 
         set((s) => ({
@@ -473,7 +475,8 @@ export const useGameStore = create<GameState & GameActions>()(
           blendedSnacks,
           newSnacks,
           state.weather,
-          state.currentStory
+          state.currentStory,
+          state.currentBranch
         )
 
         set((s) => ({
@@ -481,6 +484,7 @@ export const useGameStore = create<GameState & GameActions>()(
           aroma: {
             ...s.aroma,
             ...newAroma,
+            blendedSnacks: {},
           },
         }))
 

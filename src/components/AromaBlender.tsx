@@ -56,6 +56,7 @@ export default function AromaBlender() {
 
   const handleApply = () => {
     applyAroma()
+    setLocalQtys({})
   }
 
   const concLevel = getConcentrationLevel(aroma.totalConcentration)

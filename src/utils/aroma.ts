@@ -1,4 +1,4 @@
-import type { Snack, AromaProfile, AromaState, AromaType, Story } from '@/types'
+import type { Snack, AromaProfile, AromaState, AromaType, Story, StoryBranch } from '@/types'
 
 const AROMA_TYPES: AromaType[] = ['清雅', '甜暖', '辛烈', '幽冷']
 
@@ -86,19 +86,14 @@ export function findDominantAroma(profile: AromaProfile): AromaType | null {
 
 export function calculateMoodBonus(
   profile: AromaProfile,
-  story: Story | null
+  story: Story | null,
+  branch: StoryBranch | null
 ): Record<string, number> {
   const bonus: Record<string, number> = {}
 
-  if (!story) return bonus
+  if (!story || !branch) return bonus
 
-  const allTags = [...story.tags]
-  if (story.branches) {
-    for (const branch of story.branches) {
-      allTags.push(...branch.tags)
-    }
-  }
-
+  const allTags = [...story.tags, ...branch.tags]
   const uniqueTags = [...new Set(allTags)]
 
   for (const tag of uniqueTags) {
@@ -125,7 +120,8 @@ export function calculateAroma(
   blendedSnacks: Record<string, number>,
   snacks: Snack[],
   weather: string,
-  story: Story | null
+  story: Story | null,
+  branch: StoryBranch | null
 ): AromaState {
   const { profile, totalConcentration, rainDiffusion } = calculateAromaProfile(
     blendedSnacks,
@@ -133,7 +129,7 @@ export function calculateAroma(
     weather
   )
   const dominantAroma = findDominantAroma(profile)
-  const moodBonus = calculateMoodBonus(profile, story)
+  const moodBonus = calculateMoodBonus(profile, story, branch)
   const patiencePenalty = calculatePatiencePenalty(totalConcentration)
 
   return {
